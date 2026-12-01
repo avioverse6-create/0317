@@ -37,10 +37,18 @@ def main() -> None:
         with ZipFile(BytesIO(archive)) as bundle:
             matches = [
                 name for name in bundle.namelist()
-                if name.endswith(f"{asset_id}_1K_Color.png")
+                if name.lower().endswith(".png")
+                and asset_id.lower() in name.lower()
+                and "color" in name.lower()
             ]
             if not matches:
-                raise RuntimeError(f"{asset_id}: base-colour PNG not found in archive")
+                available = ", ".join(
+                    name for name in bundle.namelist()
+                    if name.lower().endswith(".png")
+                )
+                raise RuntimeError(
+                    f"{asset_id}: base-colour PNG not found. PNG entries: {available}"
+                )
             png = bundle.read(matches[0])
             if not png.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise RuntimeError(f"{asset_id}: downloaded file is not a PNG")
