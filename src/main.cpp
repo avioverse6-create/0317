@@ -6,11 +6,49 @@
 #include <cstring>
 
 #include <cstdio>
+#include <csignal>
+#include <fcntl.h>
+#include <unistd.h>
+#include <android/log.h>
 
 static char diagnosticLog[8192] = {0};
 static char diagnosticStage[160] = "BOOT";
 static char previousSession[2048] = {0};
 static bool hadPreviousCrash = false;
+static const char *DIAG_DIR = "/data/user/0/com.avioverse.game0317/files";
+static volatile sig_atomic_t crashSignal = 0;
+static char crashStage[160] = "NATIVE ENTRY";
+
+static void WritePersistentStage(const char *stage) {
+    char path[256];
+    std::snprintf(path, sizeof(path), "%s/0317_stage.txt", DIAG_DIR);
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd >= 0) { write(fd, stage, std::strlen(stage)); fsync(fd); close(fd); }
+    __android_log_print(ANDROID_LOG_INFO, "0317-DIAG", "STAGE: %s", stage);
+}
+
+static void NativeCrashHandler(int sig) {
+    crashSignal = sig;
+    const char prefix[] = "NATIVE CRASH: signal=";
+    char number[24];
+    int n = std::snprintf(number, sizeof(number), "%d", (int)sig);
+    char path[256];
+    std::snprintf(path, sizeof(path), "%s/0317_crash.txt", DIAG_DIR);
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd >= 0) {
+        write(fd, prefix, sizeof(prefix) - 1);
+        if (n > 0) write(fd, number, (size_t)n);
+        const char mid[] = "\\nLast native stage: ";
+        write(fd, mid, sizeof(mid) - 1);
+        write(fd, crashStage, strnlen(crashStage, sizeof(crashStage)));
+        write(fd, "\\n", 1);
+        fsync(fd);
+        close(fd);
+    }
+    const struct sigaction action = {};
+    sigaction(sig, &action, nullptr);
+    kill(getpid(), sig);
+}
 
 static void DiagnosticLog(const char *message) {
     const size_t used = std::strlen(diagnosticLog);
@@ -28,6 +66,8 @@ static void DiagnosticLog(const char *message) {
 
 static void DiagnosticStage(const char *stage) {
     std::snprintf(diagnosticStage, sizeof(diagnosticStage), "%s", stage);
+    std::snprintf(crashStage, sizeof(crashStage), "%s", stage);
+    WritePersistentStage(stage);
     DiagnosticLog(stage);
 }
 
@@ -112,6 +152,16 @@ static bool CircleHitsBox(Vector3 p, float radius, Vector3 center, Vector3 size)
 
 
 int main() {
+    struct sigaction crashAction = {};
+    crashAction.sa_handler = NativeCrashHandler;
+    sigemptyset(&crashAction.sa_mask);
+    crashAction.sa_flags = SA_RESETHAND;
+    sigaction(SIGSEGV, &crashAction, nullptr);
+    sigaction(SIGABRT, &crashAction, nullptr);
+    sigaction(SIGBUS, &crashAction, nullptr);
+    sigaction(SIGILL, &crashAction, nullptr);
+    sigaction(SIGFPE, &crashAction, nullptr);
+    DiagnosticStage("NATIVE MAIN ENTERED");
     if (FileExists("0317_diagnostic.log")) {
         char *oldLog = LoadFileText("0317_diagnostic.log");
         if (oldLog) {
