@@ -86,11 +86,23 @@ int main() {
         character = LoadModel("assets/characters/casual-walker.glb");
         hasCharacter = character.meshCount > 0;
         if (hasCharacter) {
-            animations = LoadModelAnimations("assets/characters/casual-walker.glb", &animationCount);
+            int loadedAnimationCount = 0;
+            animations = LoadModelAnimations("assets/characters/casual-walker.glb", &loadedAnimationCount);
+            animationCount = (unsigned int)std::max(loadedAnimationCount, 0);
             idleAnimation = FindAnimation(animations, (int)animationCount, "idle");
             walkAnimation = FindAnimation(animations, (int)animationCount, "walk");
             activeAnimation = idleAnimation >= 0 ? idleAnimation : (animationCount > 0 ? 0 : -1);
         }
+    }
+
+    Model floorModel = LoadModelFromMesh(GenMeshCube(floorSize.x, floorSize.y, floorSize.z));
+    Model wallModels[4];
+    for (int i = 0; i < 4; ++i) {
+        wallModels[i] = LoadModelFromMesh(GenMeshCube(wallSizes[i].x, wallSizes[i].y, wallSizes[i].z));
+    }
+    if (hasGroundTexture) floorModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = groundTexture;
+    for (int i = 0; i < 4; ++i) {
+        if (hasWallTexture) wallModels[i].materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = wallTexture;
     }
 
     Player player;
@@ -156,12 +168,10 @@ int main() {
         ClearBackground(Color{105, 115, 123, 255});
         BeginMode3D(camera);
 
-        if (hasGroundTexture) DrawCubeTexture(groundTexture, floorCenter, floorSize.x, floorSize.y, floorSize.z, WHITE);
-        else DrawCube(floorCenter, floorSize.x, floorSize.y, floorSize.z, DARKGRAY);
+        DrawModel(floorModel, floorCenter, 1.0f, hasGroundTexture ? WHITE : DARKGRAY);
 
         for (int i = 0; i < 4; ++i) {
-            if (hasWallTexture) DrawCubeTexture(wallTexture, walls[i], wallSizes[i].x, wallSizes[i].y, wallSizes[i].z, WHITE);
-            else DrawCube(walls[i], wallSizes[i].x, wallSizes[i].y, wallSizes[i].z, GRAY);
+            DrawModel(wallModels[i], walls[i], 1.0f, hasWallTexture ? WHITE : GRAY);
         }
 
         // No primitive or low-poly character substitute: the real rigged GLB is required.
@@ -181,7 +191,9 @@ int main() {
         EndDrawing();
     }
 
-    if (animations) UnloadModelAnimations(animations, animationCount);
+    UnloadModel(floorModel);
+    for (int i = 0; i < 4; ++i) UnloadModel(wallModels[i]);
+    if (animations) UnloadModelAnimations(animations, (int)animationCount);
     if (hasCharacter) UnloadModel(character);
     if (hasGroundTexture) UnloadTexture(groundTexture);
     if (hasWallTexture) UnloadTexture(wallTexture);
