@@ -19,8 +19,8 @@ CMake downloads two 1K PNG base-colour textures from ambientCG (both CC0):
 
 The source texture archive is downloaded at configure time and the base-colour PNG is copied into `assets/textures/`. ambientCG releases its assets under CC0, allowing reuse and redistribution. GTA San Andreas / SA-MP texture dumps are also publicly visible online, but the repository we found has no reuse license; public visibility alone does not grant permission to redistribute those copyrighted game textures. If you have files you are authorized to use, replace the two PNG files with your own versions using the same filenames.
 
-## Automated verification
-The GitHub Actions workflow at `.github/workflows/verify.yml` configures the project, downloads the model and both PNG textures, checks that the files are non-empty, and compiles the native Linux prototype on pushes affecting the source/build files. This workflow has been added but its first run has not yet been verified here.
+## Android build
+An Android Gradle project is provided in `android/`. It uses NativeActivity, Android NDK, CMake and raylib's Android platform backend. The APK workflow at `.github/workflows/android.yml` prepares the CC0 character and PNG assets, builds a debug APK for `arm64-v8a` and `armeabi-v7a`, and uploads it as the `0317-debug-apk` workflow artifact. Run it from GitHub Actions with **Build Android APK → Run workflow**, or let a push to `main` trigger it.
 
-## Important status
-This is source code, not a verified Android APK. The current CMake configuration is a native desktop build foundation. Android NDK/Gradle packaging and on-device testing are still outstanding; the Linux CI workflow does not produce an APK.
+## Verification status
+The Android project and CI workflow have been committed, but no successful Android build or device test has been confirmed yet. An APK is only available after the GitHub Actions run completes successfully; this repository currently contains source code, not a tested APK.
