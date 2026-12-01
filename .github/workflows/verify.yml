@@ -1,0 +1,44 @@
+name: Verify C++ prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - ".github/workflows/verify.yml"
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - ".github/workflows/verify.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  linux-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build
+
+      - name: Configure (downloads raylib, CC0 model and CC0 PNG textures)
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Verify downloaded assets
+        run: |
+          test -s assets/characters/casual-walker.glb
+          test -s assets/textures/ground.png
+          test -s assets/textures/wall.png
+          file assets/characters/casual-walker.glb assets/textures/ground.png assets/textures/wall.png
+
+      - name: Compile C++ prototype
+        run: cmake --build build --parallel 2
