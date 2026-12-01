@@ -72,28 +72,8 @@ int main() {
         {0.35f, 5.0f, 48.0f}, {0.35f, 5.0f, 48.0f}
     };
 
-    // The full-detail CC0 character is downloaded by CMake into this path.
-    Model character{};
-    bool hasCharacter = false;
-    ModelAnimation *animations = nullptr;
-    unsigned int animationCount = 0;
-    int idleAnimation = -1;
-    int walkAnimation = -1;
-    int activeAnimation = -1;
-    int animationFrame = 0;
-
-    if (FileExists("assets/characters/casual-walker.glb")) {
-        character = LoadModel("assets/characters/casual-walker.glb");
-        hasCharacter = character.meshCount > 0;
-        if (hasCharacter) {
-            int loadedAnimationCount = 0;
-            animations = LoadModelAnimations("assets/characters/casual-walker.glb", &loadedAnimationCount);
-            animationCount = (unsigned int)std::max(loadedAnimationCount, 0);
-            idleAnimation = FindAnimation(animations, (int)animationCount, "idle");
-            walkAnimation = FindAnimation(animations, (int)animationCount, "walk");
-            activeAnimation = idleAnimation >= 0 ? idleAnimation : (animationCount > 0 ? 0 : -1);
-        }
-    }
+    // DIAGNOSTIC BUILD: disable GLB loading to isolate the startup crash.
+    const bool hasCharacter = false;
 
     Model floorModel = LoadModelFromMesh(GenMeshCube(floorSize.x, floorSize.y, floorSize.z));
     Model wallModels[4];
@@ -174,11 +154,8 @@ int main() {
             DrawModel(wallModels[i], walls[i], 1.0f, hasWallTexture ? WHITE : GRAY);
         }
 
-        // No primitive or low-poly character substitute: the real rigged GLB is required.
-        if (hasCharacter) {
-            DrawModelEx(character, player.position, Vector3{0.0f, 1.0f, 0.0f},
-                player.yaw * RAD2DEG + 180.0f, Vector3{1.0f, 1.0f, 1.0f}, WHITE);
-        }
+        // DIAGNOSTIC BUILD: character rendering disabled.
+        DrawText("DIAGNOSTIC: MODEL OFF", 22, 50, 18, YELLOW);
 
         EndMode3D();
 
@@ -193,8 +170,6 @@ int main() {
 
     UnloadModel(floorModel);
     for (int i = 0; i < 4; ++i) UnloadModel(wallModels[i]);
-    if (animations) UnloadModelAnimations(animations, (int)animationCount);
-    if (hasCharacter) UnloadModel(character);
     if (hasGroundTexture) UnloadTexture(groundTexture);
     if (hasWallTexture) UnloadTexture(wallTexture);
     CloseWindow();
