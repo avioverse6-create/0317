@@ -31,6 +31,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Prepare downloadable game assets
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+          cmake -S . -B asset-prepare -G Ninja -DCMAKE_BUILD_TYPE=Release
+          mkdir -p android/app/src/main/assets/assets
+          cp -a assets/. android/app/src/main/assets/assets/
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
