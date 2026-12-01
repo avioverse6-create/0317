@@ -23,10 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download repository source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL -H "Authorization: Bearer ${GH_TOKEN}" \
+            https://api.github.com/repos/avioverse6-create/0317/tarball/main \
+            -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz --strip-components=1
 
       - name: Set up Java
         uses: actions/setup-java@v4
