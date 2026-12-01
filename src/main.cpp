@@ -43,12 +43,6 @@ static bool CircleHitsBox(Vector3 p, float radius, Vector3 center, Vector3 size)
     return dx * dx + dz * dz < radius * radius;
 }
 
-static int FindAnimation(const ModelAnimation *animations, int count, const char *needle) {
-    for (int i = 0; i < count; ++i) {
-        if (std::strstr(animations[i].name, needle)) return i;
-    }
-    return -1;
-}
 
 int main() {
     SetConfigFlags(FLAG_MSAA_4X_HINT);
@@ -126,18 +120,7 @@ int main() {
             player.yaw = std::atan2(movement.x, -movement.z);
         }
 
-        const int wantedAnimation = moving && walkAnimation >= 0 ? walkAnimation : idleAnimation;
-        if (wantedAnimation >= 0 && wantedAnimation != activeAnimation) {
-            activeAnimation = wantedAnimation;
-        }
-        if (hasCharacter && activeAnimation >= 0 && animations) {
-            const int count = animations[activeAnimation].frameCount;
-            if (count > 0) {
-                const float fps = 30.0f;
-                animationFrame = (int)(GetTime() * fps) % count;
-                UpdateModelAnimation(character, animations[activeAnimation], animationFrame);
-            }
-        }
+        // Character and animation code disabled in diagnostic build.
 
         const Vector3 back{std::sin(player.yaw), 0.0f, std::cos(player.yaw)};
         camera.target = Vector3Add(player.position, Vector3{0.0f, 1.35f, 0.0f});
