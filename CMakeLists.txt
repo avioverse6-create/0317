@@ -33,5 +33,40 @@ if(NOT EXISTS "\${CHARACTER_FILE}")
     endif()
 endif()
 
+# CC0 ambientCG 1K PNG base-colour maps. GTA/SA-MP texture dumps are not
+# redistributed here because their repository has no reuse license.
+set(TEXTURE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/textures")
+file(MAKE_DIRECTORY "${TEXTURE_DIR}")
+
+function(fetch_cc0_texture asset_id output_name)
+    set(zip_file "${CMAKE_CURRENT_BINARY_DIR}/${asset_id}_1K-PNG.zip")
+    set(extract_dir "${CMAKE_CURRENT_BINARY_DIR}/${asset_id}_textures")
+    set(output_file "${TEXTURE_DIR}/${output_name}")
+    if(NOT EXISTS "${output_file}")
+        file(DOWNLOAD
+            "https://ambientcg.com/get?file=${asset_id}_1K-PNG.zip"
+            "${zip_file}"
+            TLS_VERIFY ON
+            STATUS DOWNLOAD_STATUS
+            SHOW_PROGRESS
+        )
+        list(GET DOWNLOAD_STATUS 0 DOWNLOAD_CODE)
+        if(NOT DOWNLOAD_CODE EQUAL 0)
+            message(FATAL_ERROR "Could not download CC0 texture ${asset_id}: ${DOWNLOAD_STATUS}")
+        endif()
+        file(ARCHIVE_EXTRACT INPUT "${zip_file}" DESTINATION "${extract_dir}")
+        file(GLOB texture_candidates "${extract_dir}/${asset_id}_1K_Color.png")
+        list(LENGTH texture_candidates texture_count)
+        if(texture_count EQUAL 0)
+            message(FATAL_ERROR "Base-colour PNG missing in ${asset_id} archive")
+        endif()
+        list(GET texture_candidates 0 texture_source)
+        file(COPY_FILE "${texture_source}" "${output_file}" ONLY_IF_DIFFERENT)
+    endif()
+endfunction()
+
+fetch_cc0_texture("Asphalt004" "ground.png")
+fetch_cc0_texture("Concrete049" "wall.png")
+
 add_executable(game0317 src/main.cpp)
 target_link_libraries(game0317 PRIVATE raylib)
