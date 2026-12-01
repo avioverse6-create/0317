@@ -42,7 +42,7 @@ def main() -> None:
             if not matches:
                 raise RuntimeError(f"{asset_id}: base-colour PNG not found in archive")
             png = bundle.read(matches[0])
-            if not png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+            if not png.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise RuntimeError(f"{asset_id}: downloaded file is not a PNG")
             output.write_bytes(png)
         print(f"Prepared {output.relative_to(ROOT)} ({output.stat().st_size} bytes)")
