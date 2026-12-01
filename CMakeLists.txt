@@ -68,5 +68,11 @@ endfunction()
 fetch_cc0_texture("Asphalt004" "ground.png")
 fetch_cc0_texture("Concrete049" "wall.png")
 
-add_executable(game0317 src/main.cpp)
-target_link_libraries(game0317 PRIVATE raylib)
+if(ANDROID)
+    # NativeActivity loads this shared library; raylib provides android_main().
+    add_library(game0317 SHARED src/main.cpp)
+    target_link_libraries(game0317 PRIVATE raylib android log EGL GLESv2 OpenSLES)
+else()
+    add_executable(game0317 src/main.cpp)
+    target_link_libraries(game0317 PRIVATE raylib)
+endif()
