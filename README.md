@@ -13,7 +13,11 @@ The runtime loads:
 - \`assets/textures/ground.png\`
 - \`assets/textures/wall.png\`
 
-These files are not included yet. I cannot bundle ripped GTA San Andreas textures or redistribute them without permission. Add texture files only when you have the right to use and redistribute them; otherwise use CC0 texture packs with a similar concrete/asphalt look.
+CMake downloads two 1K PNG base-colour textures from ambientCG (both CC0):
+- `Asphalt004` → `ground.png`
+- `Concrete049` → `wall.png`
+
+The source texture archive is downloaded at configure time and the base-colour PNG is copied into `assets/textures/`. ambientCG releases its assets under CC0, allowing reuse and redistribution. GTA San Andreas / SA-MP texture dumps are also publicly visible online, but the repository we found has no reuse license; public visibility alone does not grant permission to redistribute those copyrighted game textures. If you have files you are authorized to use, replace the two PNG files with your own versions using the same filenames.
 
 ## Important status
 This is source code, not a verified Android APK. The current CMake configuration is a native build foundation; Android NDK/Gradle packaging and on-device testing are still outstanding.
