@@ -5,6 +5,73 @@
 #include <cmath>
 #include <cstring>
 
+#include <cstdio>
+
+static char diagnosticLog[8192] = {0};
+static char diagnosticStage[160] = "BOOT";
+static char previousSession[2048] = {0};
+static bool hadPreviousCrash = false;
+
+static void DiagnosticLog(const char *message) {
+    const size_t used = std::strlen(diagnosticLog);
+    if (used > sizeof(diagnosticLog) - 320) {
+        std::memmove(diagnosticLog, diagnosticLog + 2048, sizeof(diagnosticLog) - 2048);
+        diagnosticLog[sizeof(diagnosticLog) - 2048] = '\0';
+    }
+    const size_t pos = std::strlen(diagnosticLog);
+    std::snprintf(diagnosticLog + pos, sizeof(diagnosticLog) - pos, "%s\n", message);
+    SaveFileText("0317_diagnostic.log", diagnosticLog);
+    char state[256];
+    std::snprintf(state, sizeof(state), "RUNNING | stage=%s", diagnosticStage);
+    SaveFileText("0317_session.state", state);
+}
+
+static void DiagnosticStage(const char *stage) {
+    std::snprintf(diagnosticStage, sizeof(diagnosticStage), "%s", stage);
+    DiagnosticLog(stage);
+}
+
+static void DrawDiagnosticConsole(void) {
+    const int sw = GetScreenWidth();
+    DrawRectangle(12, 12, sw - 24, 164, Fade(BLACK, 0.82f));
+    DrawRectangleLines(12, 12, sw - 24, 164, LIME);
+    DrawText("0317 DIAGNOSTIC CONSOLE", 22, 20, 17, LIME);
+    if (hadPreviousCrash) {
+        DrawText("PREVIOUS RUN INTERRUPTED - LAST SAVED LOG:", 22, 43, 14, ORANGE);
+        int y = 62;
+        char copy[sizeof(previousSession)];
+        std::snprintf(copy, sizeof(copy), "%s", previousSession);
+        char *line = std::strtok(copy, "\n");
+        int count = 0;
+        while (line && count < 4) {
+            DrawText(line, 22, y, 12, RAYWHITE);
+            y += 17;
+            line = std::strtok(nullptr, "\n");
+            ++count;
+        }
+    } else {
+        DrawText(TextFormat("STAGE: %s", diagnosticStage), 22, 45, 14, RAYWHITE);
+        int y = 66;
+        char copy[sizeof(diagnosticLog)];
+        std::snprintf(copy, sizeof(copy), "%s", diagnosticLog);
+        char *lines[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+        int count = 0;
+        char *line = std::strtok(copy, "\n");
+        while (line) {
+            if (count < 5) lines[count++] = line;
+            else {
+                for (int i = 0; i < 4; ++i) lines[i] = lines[i + 1];
+                lines[4] = line;
+            }
+            line = std::strtok(nullptr, "\n");
+        }
+        for (int i = 0; i < count; ++i) {
+            DrawText(lines[i], 22, y, 12, RAYWHITE);
+            y += 17;
+        }
+    }
+}
+
 struct Player {
     Vector3 position{0.0f, 0.0f, 0.0f};
     float yaw = 0.0f;
@@ -45,12 +112,33 @@ static bool CircleHitsBox(Vector3 p, float radius, Vector3 center, Vector3 size)
 
 
 int main() {
+    if (FileExists("0317_diagnostic.log")) {
+        char *oldLog = LoadFileText("0317_diagnostic.log");
+        if (oldLog) {
+            std::snprintf(previousSession, sizeof(previousSession), "%s", oldLog);
+            UnloadFileText(oldLog);
+        }
+    }
+    if (FileExists("0317_session.state")) {
+        char *oldState = LoadFileText("0317_session.state");
+        if (oldState) {
+            hadPreviousCrash = std::strncmp(oldState, "RUNNING", 7) == 0;
+            UnloadFileText(oldState);
+        }
+    }
+    DiagnosticStage("ENTER MAIN");
     SetConfigFlags(FLAG_MSAA_4X_HINT);
+    DiagnosticStage("BEFORE InitWindow");
     InitWindow(1280, 720, "0317");
+    DiagnosticStage("AFTER InitWindow");
     SetTargetFPS(60);
 
+    DiagnosticStage("BEFORE GROUND TEXTURE");
     Texture2D groundTexture = LoadTexture("assets/textures/ground.png");
+    DiagnosticLog(TextFormat("GROUND texture id=%u", groundTexture.id));
+    DiagnosticStage("BEFORE WALL TEXTURE");
     Texture2D wallTexture = LoadTexture("assets/textures/wall.png");
+    DiagnosticLog(TextFormat("WALL texture id=%u", wallTexture.id));
     const bool hasGroundTexture = groundTexture.id != 0;
     const bool hasWallTexture = wallTexture.id != 0;
 
@@ -69,23 +157,30 @@ int main() {
     // DIAGNOSTIC BUILD: disable GLB loading to isolate the startup crash.
     const bool hasCharacter = false;
 
+    DiagnosticStage("BEFORE FLOOR MESH");
     Model floorModel = LoadModelFromMesh(GenMeshCube(floorSize.x, floorSize.y, floorSize.z));
+    DiagnosticStage("AFTER FLOOR MESH");
     Model wallModels[4];
     for (int i = 0; i < 4; ++i) {
         wallModels[i] = LoadModelFromMesh(GenMeshCube(wallSizes[i].x, wallSizes[i].y, wallSizes[i].z));
+        DiagnosticLog(TextFormat("WALL MESH %d created", i));
     }
     if (hasGroundTexture) floorModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = groundTexture;
     for (int i = 0; i < 4; ++i) {
         if (hasWallTexture) wallModels[i].materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = wallTexture;
     }
 
+    DiagnosticStage("SCENE READY");
     Player player;
     Camera3D camera{};
     camera.up = {0.0f, 1.0f, 0.0f};
     camera.fovy = 58.0f;
     camera.projection = CAMERA_PERSPECTIVE;
 
+    DiagnosticStage("ENTER GAME LOOP");
+    int diagnosticFrameCounter = 0;
     while (!WindowShouldClose()) {
+        if ((diagnosticFrameCounter++ % 120) == 0) DiagnosticStage("GAME LOOP RUNNING");
         const float dt = std::min(GetFrameTime(), 0.033f);
         Vector2 input = ReadMobileMove();
 
@@ -147,10 +242,13 @@ int main() {
         DrawCircleLines((int)joyCenter.x, (int)joyCenter.y, 62.0f, Fade(RAYWHITE, 0.65f));
         DrawCircleV(Vector2Add(joyCenter, Vector2Scale(Vector2{input.x, -input.y}, 42.0f)),
             25.0f, Fade(RAYWHITE, 0.78f));
-        DrawText("0317", 22, 22, 20, RAYWHITE);
+        DrawText("0317", 22, 184, 20, RAYWHITE);
+        DrawDiagnosticConsole();
         EndDrawing();
     }
 
+    DiagnosticStage("NORMAL EXIT");
+    SaveFileText("0317_session.state", "CLOSED NORMALLY");
     UnloadModel(floorModel);
     for (int i = 0; i < 4; ++i) UnloadModel(wallModels[i]);
     if (hasGroundTexture) UnloadTexture(groundTexture);
