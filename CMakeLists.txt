@@ -5,6 +5,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+if(ANDROID)
+    set(PLATFORM Android CACHE STRING "" FORCE)
+    set(WITH_PIC ON CACHE BOOL "" FORCE)
+endif()
 
 include(FetchContent)
 FetchContent_Declare(
@@ -67,6 +71,13 @@ endfunction()
 
 fetch_cc0_texture("Asphalt004" "ground.png")
 fetch_cc0_texture("Concrete049" "wall.png")
+
+if(ANDROID)
+    # Package game assets at APK path assets/assets/... to match LoadTexture/LoadModel paths.
+    set(APK_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android/app/src/main/assets/assets")
+    file(MAKE_DIRECTORY "${APK_ASSET_DIR}")
+    file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/assets/" DESTINATION "${APK_ASSET_DIR}")
+endif()
 
 if(ANDROID)
     # NativeActivity loads this shared library; raylib provides android_main().
