@@ -19,5 +19,8 @@ CMake downloads two 1K PNG base-colour textures from ambientCG (both CC0):
 
 The source texture archive is downloaded at configure time and the base-colour PNG is copied into `assets/textures/`. ambientCG releases its assets under CC0, allowing reuse and redistribution. GTA San Andreas / SA-MP texture dumps are also publicly visible online, but the repository we found has no reuse license; public visibility alone does not grant permission to redistribute those copyrighted game textures. If you have files you are authorized to use, replace the two PNG files with your own versions using the same filenames.
 
+## Automated verification
+The GitHub Actions workflow at `.github/workflows/verify.yml` configures the project, downloads the model and both PNG textures, checks that the files are non-empty, and compiles the native Linux prototype on pushes affecting the source/build files. This workflow has been added but its first run has not yet been verified here.
+
 ## Important status
-This is source code, not a verified Android APK. The current CMake configuration is a native build foundation; Android NDK/Gradle packaging and on-device testing are still outstanding.
+This is source code, not a verified Android APK. The current CMake configuration is a native desktop build foundation. Android NDK/Gradle packaging and on-device testing are still outstanding; the Linux CI workflow does not produce an APK.
