@@ -3,14 +3,21 @@
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
     <application
         android:allowBackup="false"
-        android:hasCode="false"
+        android:hasCode="true"
         android:label="0317"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
+            android:name=".DiagnosticActivity"
+            android:exported="true"
+            android:screenOrientation="landscape">
+            <intent-filter>
+            </intent-filter>
+        </activity>
+        <activity
             android:name="android.app.NativeActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"
-            android:exported="true"
+            android:exported="false"
             android:screenOrientation="landscape">
             <meta-data
                 android:name="android.app.lib_name"
