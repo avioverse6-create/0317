@@ -11,14 +11,21 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
 
 public class DiagnosticActivity extends Activity {
     private String readFile(String name) {
         try {
             File f = new File(getFilesDir(), name);
             if (!f.exists()) return "Нет сохранённой записи.";
-            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            FileInputStream in = new FileInputStream(f);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[1024];
+            int count;
+            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            in.close();
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } catch (Exception e) { return "Не удалось прочитать журнал: " + e; }
     }
 
